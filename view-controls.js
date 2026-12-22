@@ -35,20 +35,20 @@ export function installViewControls(canvas,{canLook,aim,notify=()=>{}}){
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Christmas village, first-person 3D view. Click to aim; Escape releases the view.');
  canvas.style.touchAction='none';
  canvas.addEventListener('pointerdown',e=>{
-  if(e.button!==0||!canLook())return;enable({capture:false});moved=0;
+  if(dragging||e.button!==0||!canLook())return;enable({capture:false});moved=0;
   if(locked())return;dragging=true;last={x:e.clientX,y:e.clientY};pointerId=e.pointerId;
   try{canvas.setPointerCapture?.(e.pointerId)}catch{}report();
  });
  document.addEventListener('pointermove',e=>{
-  if(!engaged||!canLook()||locked())return;
+  if(!engaged||!canLook()||locked()||(dragging&&e.pointerId!==pointerId)||(e.pointerType==='touch'&&!dragging))return;
   if(interactive(e.target)&&!dragging){last=null;return}
   if(last){const dx=e.clientX-last.x,dy=e.clientY-last.y;if(dragging)moved+=Math.abs(dx)+Math.abs(dy);delta(dx,dy)}
   last={x:e.clientX,y:e.clientY};
  });
- canvas.addEventListener('pointerup',e=>{dropCapture();last={x:e.clientX,y:e.clientY};report()});
+ canvas.addEventListener('pointerup',e=>{if(e.pointerId!==pointerId)return;dropCapture();last={x:e.clientX,y:e.clientY};report()});
  canvas.addEventListener('lostpointercapture',()=>{pointerId=null;dragging=false;report()});
  canvas.addEventListener('pointercancel',release);
- canvas.addEventListener('click',()=>{if(moved>4){moved=0;return}enable()});
+ canvas.addEventListener('click',e=>{if(e.pointerType==='touch')return;if(moved>4){moved=0;return}enable()});
  // Listen on the page so inertial swipes stay with the focused view over HUD text.
  document.addEventListener('wheel',e=>{
   if(!engaged||!canLook()||e.ctrlKey||interactive(e.target))return;
@@ -66,7 +66,7 @@ export function installViewControls(canvas,{canLook,aim,notify=()=>{}}){
   report();
  });
  document.addEventListener('pointerlockerror',()=>{pending=false;if(engaged&&canLook()){explain();report()}});
- document.addEventListener('pointerdown',e=>{if(e.target!==canvas)release()},{capture:true});
+ document.addEventListener('pointerdown',e=>{if(e.target!==canvas&&!e.target.closest?.('#phonePad'))release()},{capture:true});
  document.addEventListener('focusin',e=>{if(e.target!==canvas&&engaged)release()});
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!document.querySelector('dialog[open]'))release()});
  addEventListener('blur',release);

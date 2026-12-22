@@ -34,3 +34,30 @@ html,body{overscroll-behavior:none}#world canvas:focus{outline:none}
 @keyframes rail-drift{from{transform:translateX(35px)}to{transform:translateX(-35px)}}
 @keyframes rail-fall{to{transform:translate(-35px,94px)}}
 @media(max-height:470px){.rail-story p{display:none}.rail-story svg{max-height:32vh}.rail-page button{padding:6px 15px}}
+
+#phonePad{display:none}
+@media (any-pointer:coarse), (max-width:600px){
+ #crosshair:not([hidden])~#phonePad{
+  display:flex;position:fixed;z-index:3;align-items:end;gap:12px;
+  left:max(16px,env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none
+ }
+ #walkPad,#usePad{touch-action:none;border:1px solid #ebd19cbf;border-radius:50%;background:#102b40cf;color:#ffdfaa;box-shadow:0 3px 12px #08192566,inset 0 0 0 4px #f6dbac17}
+ #walkPad{width:clamp(108px,23vmin,136px);aspect-ratio:1;display:grid;place-items:center;position:relative}
+ #walkPad span{width:37%;aspect-ratio:1;background:radial-gradient(circle at 38% 25%,#fff1c8,#d5aa6a);border-radius:50%;box-shadow:0 3px 7px #07192999}
+ #walkPad svg{position:absolute;width:100%;pointer-events:none}
+ #usePad{width:56px;height:56px;padding:0;font-size:14px;font-weight:600}
+ #usePad:active{background:#edd29c;color:#142e43}
+ footer{left:auto;flex-direction:column;align-items:end;gap:5px;padding:0;right:max(10px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));background:none}
+ footer>span,#status{display:none}
+ footer button{min-height:44px;font-size:11px;padding:5px 9px;background:#102b40dc}
+ #place{bottom:calc(clamp(108px,23vmin,136px) + 24px + env(safe-area-inset-bottom));left:14px}
+ #place p{line-height:1.35}
+}
+@media (any-pointer:coarse) and (max-height:500px){
+ #place{left:210px;bottom:12px;max-width:calc(100vw - 350px);padding:6px 9px}
+ #place h2{font-size:16px;margin:2px 0}#place .eyebrow{display:none}
+ #welcome{top:21%}#welcome p,#welcome small{display:none}#welcome h1{font-size:32px;margin:6px 0}
+}
+.touchHelp{display:none}
+@media (any-pointer:coarse),(max-width:600px){.touchHelp{display:block;color:#ffdfaa}}
