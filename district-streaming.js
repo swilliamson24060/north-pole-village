@@ -44,7 +44,7 @@ export function districtStreaming(sites,places){
   const e=entries.get(site);
   return !e||distance(e.box,p)<=prepareRadius;
  }
- function prepare(p){
+ function startNearby(p){
   for(const [site,start] of waiting){
    if(!nearby(site,p))continue;
    waiting.delete(site);start();
@@ -66,9 +66,10 @@ export function districtStreaming(sites,places){
     }else hidden.add(site.root);
    }
   }
-  prepare(p);
+  startNearby(p);
  }
- return {groups,nearby,prepare,update,
+ return {groups,nearby,update,
+  prepare(p){startNearby(p);this.resources?.prepare(p)},
   defer(site,start){waiting.set(site,start)},
   status(){return [groups[focus]?.name,activeCount,entries.size,mask,waiting.size].join('|')}
  };

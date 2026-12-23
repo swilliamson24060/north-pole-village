@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>District texture round trip</title>
+<pre>Preparing WebGL</pre>
+<script type="module">
+import * as T from '../vendor/three.module.js';
+import {districtStreaming} from '../district-streaming.js';
+import {districtResources} from '../district-resources.js';
+const log=document.querySelector('pre');
+const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+async function test(){
+ const renderer=new T.WebGLRenderer(),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,20);
+ renderer.setSize(256,256);
+ document.body.append(renderer.domElement);
+ const sites=[0,240].map((x,gi)=>{
+  const root=new T.Group();root.position.x=x;scene.add(root);
+  return {x,z:0,gi,root};
+ });
+ const [local,remote]=sites,menu={open:false};
+ const [map,shared]=await Promise.all(['floor-Diffuse','stone-Diffuse'].map(name=>new T.TextureLoader().loadAsync('../materials/'+name+'.jpg')));
+ const geo=new T.PlaneGeometry(2,2);
+ const mat=new T.MeshBasicMaterial({map});
+ local.root.add(new T.Mesh(geo,mat));
+ const other=new T.MeshBasicMaterial({map:shared});
+ remote.root.add(new T.Mesh(geo,other));
+ const hidden=new T.Mesh(geo,other);hidden.visible=false;local.root.add(hidden);
+ const districts=districtStreaming(sites,sites);
+ const cache=districts.resources=districtResources(renderer,scene,districts,camera,menu);
+ function draw(x){
+  camera.position.set(x,0,2);districts.update(camera);
+  renderer.render(scene,camera);
+  const gl=renderer.getContext(),pixels=new Uint8Array(256*256*4);
+  gl.readPixels(0,0,256,256,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  check(gl.getError()===gl.NO_ERROR,'WebGL error');
+  return pixels;
+ }
+ const original=draw(0);
+ check(original.some((v,i)=>i%4!==3&&v!==original[0]),'blank image');
+ draw(240);
+ const count=()=>renderer.info.memory.textures;
+ check(count()===2,'initial texture count');
+ log.textContent='Waiting for idle release after leaving the first district';
+ const start=performance.now();
+ await new Promise((resolve,reject)=>{
+  function tick(t){
+   cache.update(t);
+   if(count()===1)return resolve();
+   if(t-start>35000)return reject(Error('No texture released'));
+   requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+ });
+ check(cache.needsUpload(mat)&&!cache.needsUpload(other),'wrong ownership');
+ check(renderer.properties.get(shared).__webglInit,'shared map lost');
+ districts.prepare(local);
+ for(let i=0;i<120&&count()<2;i++)await new Promise(requestAnimationFrame);
+ check(count()===2&&!cache.needsUpload(mat),'preparation failed');
+ const restored=draw(0);
+ check(restored.every((v,i)=>v===original[i]),'pixels changed');
+ log.textContent='PASS • textures 2 → 1 → 2 • shared texture retained • all 65,536 pixels identical';
+}
+test().catch(e=>{log.textContent='FAIL '+e.stack});
+</script>

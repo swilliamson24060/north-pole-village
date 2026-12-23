@@ -35,6 +35,7 @@ export function prepareTravel(renderer,scene,camera,dialog,places,resolve,warm,d
   return o.isSkinnedMesh?8:o.isInstancedMesh?(o.instanceColor?4:2):1;
  }
  function ready(m,o){
+  if(districts?.resources?.needsUpload(m))return false;
   const state=renderer.properties.get(m);
   if(!state.currentProgram||state.__version!==m.version)return false;
   const known=variants.get(m),kind=variant(o);
