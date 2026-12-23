@@ -1,10 +1,10 @@
+import {mergeStatic} from './static-batch.js';
 import {surfaceTexture} from './surface-source.js';
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {FireShader} from './vendor/fire-shader.js';
 
-function batchAsset(model){model.updateMatrixWorld(true);const groups=new Map(),old=[];model.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||o.material.transparent)return;const m=o.material;if(!groups.has(m.uuid))groups.set(m.uuid,{material:m,geometries:[]});let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);for(const key of Object.keys(g.attributes))if(!['position','normal','uv','uv1'].includes(key))g.deleteAttribute(key);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));if(!g.attributes.uv1)g.setAttribute('uv1',g.attributes.uv.clone());groups.get(m.uuid).geometries.push(g);old.push(o)});for(const o of old)o.removeFromParent();for(const {material,geometries}of groups.values()){const geo=mergeGeometries(geometries,false);if(geo){const mesh=new T.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;model.add(mesh)}geometries.forEach(g=>g.dispose())}}
+function batchAsset(model){model.updateMatrixWorld(true);const groups=new Map(),old=[];model.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||o.material.transparent)return;const m=o.material;if(!groups.has(m.uuid))groups.set(m.uuid,{material:m,geometries:[]});let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);for(const key of Object.keys(g.attributes))if(!['position','normal','uv','uv1'].includes(key))g.deleteAttribute(key);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));if(!g.attributes.uv1)g.setAttribute('uv1',g.attributes.uv.clone());groups.get(m.uuid).geometries.push(g);old.push(o)});for(const o of old)o.removeFromParent();for(const {material,geometries}of groups.values()){const geo=mergeStatic(geometries);if(geo){const mesh=new T.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;model.add(mesh)}geometries.forEach(g=>g.dispose())}}
 
 // A true 3D flame volume is ray-marched through the log basket, rather than flat flame cards.
 function volumetricFire(group){

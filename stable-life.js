@@ -1,3 +1,4 @@
+import {mergeStatic} from './static-batch.js';
 import {surfaceTexture} from './surface-source.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
@@ -104,8 +105,8 @@ export function furnishStable(root,{oak,iron,brass,ivory,green,red,mesh,box,tube
  }
  mesh(mergeGeometries(strawGeos,false),straw,0,0,0,decoration).castShadow=false;strawGeos.forEach(x=>x.dispose());
  // Merge repeated foliage and framing, retaining the individual printed cards.
- const batches=new Map();for(const o of [...decoration.children]){if(!o.isMesh||o.material.transparent)continue;o.updateMatrix();const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrix);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(geo);decoration.remove(o)}
- for(const [m,geos]of batches){const geo=mergeGeometries(geos,false);if(geo)mesh(geo,m,0,0,0,decoration);geos.forEach(g=>g.dispose())}
+ const batches=new Map();for(const o of [...decoration.children]){if(!o.isMesh||o.material.transparent)continue;o.updateMatrix();const geo=o.geometry.clone();geo.applyMatrix4(o.matrix);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(geo);decoration.remove(o)}
+ for(const [m,geos]of batches){const geo=mergeStatic(geos);if(geo)mesh(geo,m,0,0,0,decoration);geos.forEach(g=>g.dispose())}
  return decoration;
 }
 

@@ -1,9 +1,9 @@
+import {mergeStatic} from './static-batch.js';
 import {behindStableFront} from './stable-sightline.js';
 import {surfaceTexture} from './surface-source.js';
 import {practiceLane} from './paddock.js?v=hooves1';
 import * as T from './vendor/three.module.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {pbr,worldUV,snowMaterial} from './materials.js';
 import {evergreen,drift} from './scenery.js';
@@ -122,7 +122,7 @@ let seed=4053;const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4
   root.add(g);const life=createReindeerLife(g,gltf.animations,{index:i,isPaddock,side:s.side});actors.push({...s,group:g,life,isPaddock,fedUntil:0})});document.documentElement.dataset.reindeer='ready';return model;
  }).catch(e=>{document.documentElement.dataset.reindeer='failed';console.error('The reindeer asset could not load.',e);return null});
  // Batch the static architecture without touching doors, animals, or transparent foliage.
- const batches=new Map();for(const o of [...root.children]){if(!o.isMesh||o.material.transparent||o.material.alphaTest)continue;o.updateMatrix();const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrix);for(const a of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(a))geo.deleteAttribute(a);if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(geo);root.remove(o)}for(const [m,gs]of batches){const geo=mergeGeometries(gs,false);if(geo)mesh(geo,m);gs.forEach(g=>g.dispose())}
+ const batches=new Map();for(const o of [...root.children]){if(!o.isMesh||o.material.transparent||o.material.alphaTest)continue;o.updateMatrix();const geo=o.geometry.clone();geo.applyMatrix4(o.matrix);for(const a of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(a))geo.deleteAttribute(a);if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(geo);root.remove(o)}for(const [m,gs]of batches){const geo=mergeStatic(gs);if(geo)mesh(geo,m);gs.forEach(g=>g.dispose())}
  const local=position=>({x:position.x-x,z:position.z-z});
  function target(position,camera){const p=local(position);if(Math.hypot(p.x,p.z-9.3)<3.2)return {type:'front'};if(Math.hypot(p.x,p.z+9.3)<3.2)return {type:'rear'};if(Math.hypot(p.x+15.5,p.z-9)<3.1)return {type:'gate'};if(Math.hypot(p.x-3.95,p.z-8.27)<1.8)return {type:'carrot'};let best=null,dist=2.8;const forward=new T.Vector3();if(camera)camera.getWorldDirection(forward);for(const a of actors){const tx=a.isPaddock?a.group.position.x+Math.sin(a.group.rotation.y)*1.05:a.side*2.8,tz=a.isPaddock?a.group.position.z+Math.cos(a.group.rotation.y)*1.05:a.z,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<dist&&(!camera||(dx*forward.x+dz*forward.z)/d>.35)){best=a;dist=d}}return best?{type:'animal',animal:best}:null}
  function prompt(position,camera){const hint=lane.prompt(local(position));if(hint)return hint;const t=target(position,camera);if(!t)return null;if(t.type==='front'||t.type==='rear')return `E · ${(t.type==='front'?front:rear).isOpen?'Close':'Open'} the ${t.type} stable doors`;if(t.type==='gate')return `E · ${gateOpen?'Close':'Open'} the paddock gate`;if(t.type==='carrot')return 'E · Take three carrots';return carrots>0?`E · Offer a carrot to ${t.animal.name}`:`${t.animal.name} · Take a carrot from the feed corner`}

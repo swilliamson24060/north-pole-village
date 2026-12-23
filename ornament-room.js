@@ -1,7 +1,7 @@
+import {mergeStatic} from './static-batch.js';
 import {interiorClassifier} from './interior-zones.js';
 import * as T from './vendor/three.module.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {pbr,worldUV} from './materials.js';
 import {createOrnament} from './ornament-forms.js?v=gilt2';
 import {ORNAMENT_HOOK_X} from './ornament-layout.js?v=ornament-fixes-1';
@@ -120,14 +120,14 @@ export function buildOrnamentRoom(root,finish){
  for(const p of [[-2.9,3.32,0],[2.8,3.32,0],[0,3.32,-4.4]])lantern(...p);for(const xx of [-4.9,-1.8])lantern(xx,2.55,6.38,true);
  // Batch by finish to keep the richly furnished studio efficient.
  root.updateMatrixWorld(true);const inverse=root.matrixWorld.clone().invert();const batches=new Map(),remove=[],inside=interiorClassifier(root,inverse);
- staticRoot.traverse(o=>{if(!o.isMesh)return;if(o.material.transparent)return;const m=o.material,interior=inside(o),key=m.uuid+interior;if(!batches.has(key))batches.set(key,{interior,m,geos:[]});const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(inverse.clone().multiply(o.matrixWorld));for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));batches.get(key).geos.push(g);remove.push(o)});
+ staticRoot.traverse(o=>{if(!o.isMesh)return;if(o.material.transparent)return;const m=o.material,interior=inside(o),key=m.uuid+interior;if(!batches.has(key))batches.set(key,{interior,m,geos:[]});const g=o.geometry.clone();g.applyMatrix4(inverse.clone().multiply(o.matrixWorld));for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));batches.get(key).geos.push(g);remove.push(o)});
  remove.forEach(o=>o.removeFromParent());
  const shells=new T.Group(),bounds=new T.Box3();
  shells.name='Fixed scenery';
  root.add(shells);
  const room=new T.Group(),contents=new T.Box3();
  room.name='Interior furnishings';room.interiorZone=true;
- for(const{m,geos,interior}of batches.values()){const geometry=mergeGeometries(geos,false);const o=new T.Mesh(geometry,m);o.name='Studio · '+m.type;o.castShadow=o.receiveShadow=true;geometry.computeBoundingBox();
+ for(const{m,geos,interior}of batches.values()){const geometry=mergeStatic(geos);const o=new T.Mesh(geometry,m);o.name='Studio · '+m.type;o.castShadow=o.receiveShadow=true;geometry.computeBoundingBox();
   if(interior){contents.union(o.geometry.boundingBox);room.add(o)}
   else{bounds.union(o.geometry.boundingBox);shells.add(o)}geos.forEach(g=>g.dispose())
  }

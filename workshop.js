@@ -1,8 +1,8 @@
+import {mergeStatic} from './static-batch.js';
 import * as T from './vendor/three.module.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
 import {pbr,worldUV,snowMaterial} from './materials.js';
 import {evergreen,drift} from './scenery.js';
-import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {roofHeight,roofGeometry,gableGeometry,addChimneyJunction} from './workshop-shell.js?v=stable-3';
 import {createCourtyardExit} from './courtyard-exit.js?v=spacing-1';
 import {furnishWorkshop} from './workshop-life.js?v=dispatch1';
@@ -141,8 +141,8 @@ export function createWorkshop(scene, x, z, obstacles) {
   const rugCanvas=document.createElement('canvas');rugCanvas.width=512;rugCanvas.height=1024;const rg=rugCanvas.getContext('2d');rg.fillStyle='#6c2927';rg.fillRect(0,0,512,1024);rg.strokeStyle='#c7aa73';rg.lineWidth=8;rg.strokeRect(22,22,468,980);rg.lineWidth=2;rg.strokeRect(38,38,436,948);for(let y=100;y<1000;y+=150){rg.beginPath();rg.moveTo(256,y-40);rg.lineTo(300,y);rg.lineTo(256,y+40);rg.lineTo(212,y);rg.closePath();rg.stroke()}for(let i=0;i<12000;i++){rg.fillStyle=random()>.5?'#eed8ab18':'#00000020';rg.fillRect(random()*512,random()*1024,1,3)}const rugMap=new T.CanvasTexture(rugCanvas);rugMap.colorSpace=T.SRGBColorSpace;box(2.3,.025,5.5,material('#ffffff',{map:rugMap,bumpMap:rugMap,bumpScale:.018}),0,.1,1);
   furnishWorkshop(root,collide,details,random);
   const dynamic=new Set([...smokes]);const batches=new Map();
-  for(const child of [...root.children]){if(!child.isMesh||child.isInstancedMesh||dynamic.has(child)||child.material.transparent)continue;const key=child.material.uuid;if(!batches.has(key))batches.set(key,{material:child.material,items:[]});child.updateMatrix();const geo=child.geometry.index?child.geometry.toNonIndexed():child.geometry.clone();geo.applyMatrix4(child.matrix);batches.get(key).items.push(geo);root.remove(child);}
-  for(const {material,items}of batches.values()){const geo=mergeGeometries(items,false);if(geo){const combined=new T.Mesh(geo,material);combined.castShadow=true;combined.receiveShadow=true;root.add(combined)}items.forEach(g=>g.dispose())}
+  for(const child of [...root.children]){if(!child.isMesh||child.isInstancedMesh||dynamic.has(child)||child.material.transparent)continue;const key=child.material.uuid;if(!batches.has(key))batches.set(key,{material:child.material,items:[]});child.updateMatrix();const geo=child.geometry.clone();geo.applyMatrix4(child.matrix);batches.get(key).items.push(geo);root.remove(child);}
+  for(const {material,items}of batches.values()){const geo=mergeStatic(items);if(geo){const combined=new T.Mesh(geo,material);combined.castShadow=true;combined.receiveShadow=true;root.add(combined)}items.forEach(g=>g.dispose())}
   return {x,z,root,toggleAudio,prompt,
     inside(position){return Math.abs(position.x-x)<6.8&&Math.abs(position.z-z)<6.3},
     interact(position){if(sideExit.near(position,x,z))return sideExit.toggle();const p=prompt(position);if(!p)return null;if(p.includes('door')){if(Math.abs(position.x-x)<2.3&&Math.abs(position.z-z-6.55)<1.3)return 'Step back from the doorway to swing the door.';closer.reset();open=!open;return open?'Welcome in. The toy room is yours to explore.':'The workshop door is closed.'}if(conveyor.completed)conveyor.resetBatch();running=!running;switchLamp.material=running?glass:red;return running?'Wrapping line running · Four parcels for Santa’s sleigh.':'The wrapping line is paused.'},

@@ -1,5 +1,5 @@
+import {mergeStatic} from './static-batch.js';
 import * as T from './vendor/three.module.js';
-import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 // One static batch per finish keeps the individual branches and bulbs affordable.
 export function dressSquare(root,fir){
@@ -49,9 +49,9 @@ export function dressSquare(root,fir){
  if(j%3===0)bead(p.clone().add(point(0,-.046,.08)),.048,berry)
  }
  for(const [m,parts]of bins){
- const buffers=parts.map(g=>g.index?g.toNonIndexed():g);
- const obj=new T.Mesh(mergeGeometries(buffers),m);obj.receiveShadow=m!==bulb;obj.userData.excludeAO=m===fir||m===bulb;group.add(obj);
- for(const g of new Set([...parts,...buffers]))g.dispose()
+
+ const obj=new T.Mesh(mergeStatic(parts),m);obj.receiveShadow=m!==bulb;obj.userData.excludeAO=m===fir||m===bulb;group.add(obj);
+ for(const g of parts)g.dispose()
  }
  const cv=document.createElement('canvas');cv.width=cv.height=1536;const q=cv.getContext('2d');q.translate(768,768);
  q.fillStyle='#394b50';q.fillRect(-768,-768,1536,1536);

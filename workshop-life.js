@@ -1,7 +1,7 @@
+import {mergeStatic} from './static-batch.js';
 import {surfaceTexture} from './surface-source.js';
 import * as T from './vendor/three.module.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {gableGeometry} from './workshop-shell.js?v=stable-3';
 import {pbr,worldUV} from './materials.js';
 
@@ -202,6 +202,6 @@ export function furnishWorkshop(root,collide,details,random){
  ball(.063,brass,-.062,.63,0,engine).scale.y=.65;
  // Consolidate opaque decorations; keep the glass and foliage individually sorted.
  const groups=new Map();decor.updateMatrixWorld(true);decor.traverse(o=>{if(!o.isMesh||o.material.transparent||o.material.alphaTest)return;if(!groups.has(o.material))groups.set(o.material,[]);groups.get(o.material).push(o)});
- for(const [m,items]of groups){if(items.length<2)continue;const gs=items.map(o=>{o.updateWorldMatrix(true,false);const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();const local=new T.Matrix4().copy(decor.matrixWorld).invert().multiply(o.matrixWorld);g.applyMatrix4(local);for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g});const geo=mergeGeometries(gs,false);if(geo){items.forEach(o=>o.removeFromParent());mesh(geo,m)}gs.forEach(g=>g.dispose())}
+ for(const [m,items]of groups){if(items.length<2)continue;const gs=items.map(o=>{o.updateWorldMatrix(true,false);const g=o.geometry.clone();const local=new T.Matrix4().copy(decor.matrixWorld).invert().multiply(o.matrixWorld);g.applyMatrix4(local);for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g});const geo=mergeStatic(gs);if(geo){items.forEach(o=>o.removeFromParent());mesh(geo,m)}gs.forEach(g=>g.dispose())}
  return decor;
 }
