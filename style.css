@@ -61,3 +61,23 @@ html,body{overscroll-behavior:none}#world canvas:focus{outline:none}
 }
 .touchHelp{display:none}
 @media (any-pointer:coarse),(max-width:600px){.touchHelp{display:block;color:#ffdfaa}}
+
+#gazeboSongbook .carolActions{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:520px),(max-height:740px){
+ #gazeboSongbook[open]{
+  display:flex;flex-direction:column;gap:8px;padding:14px!important;
+  max-height:calc(100vh - 28px)!important;
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  overflow:hidden!important
+ }
+ #gazeboSongbook h2{font-size:22px}
+ #gazeboSongbook .carolChoices{min-height:0;overflow:auto;overscroll-behavior:contain}
+ #gazeboSongbook .carolChoices :is(p,label,legend),#gazeboSongbook[open]>p{font-size:14px;line-height:1.35;margin:6px 0}
+ #gazeboSongbook .carolChoices fieldset{min-width:0;padding:4px 8px!important;margin:0}
+ #gazeboSongbook .carolChoices label{display:flex!important;align-items:center;gap:6px;min-height:44px;padding:4px 0!important}
+ #gazeboSongbook .carolActions{flex:none;gap:8px}
+ #gazeboSongbook button{min-height:44px;min-width:44px;padding:7px;font-size:14px}
+ #gazeboSongbook .carolActions button{flex:1}
+ #gazeboPlay{background:#efd19a;color:#193631}
+}
+@media(max-height:560px){#gazeboSongbook[open]>p{display:none}}

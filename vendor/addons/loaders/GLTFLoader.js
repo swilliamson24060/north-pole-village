@@ -2533,6 +2533,33 @@ function getImageURIMimeType( uri ) {
 
 const _identityMatrix = new Matrix4();
 
+// Village GLBs reference immutable, content-addressed images across districts.
+// Share only decoded sources, never the material's sampler or UV transforms.
+const villageImages = new Map();
+
+function villageImage( url, load ) {
+
+	const existing = villageImages.get( url );
+	if ( existing ) {
+
+		return existing.then( source => {
+
+			const texture = new Texture();
+			texture.source = source;
+			texture.needsUpdate = true;
+			return texture;
+
+		} );
+
+	}
+
+	const pending = load();
+	villageImages.set( url, pending.then( texture => texture.source ) );
+	villageImages.get( url ).catch( () => villageImages.delete( url ) );
+	return pending;
+
+}
+
 /* GLTF PARSER */
 
 class GLTFParser {
@@ -3289,7 +3316,7 @@ class GLTFParser {
 
 		const promise = Promise.resolve( sourceURI ).then( function ( sourceURI ) {
 
-			return new Promise( function ( resolve, reject ) {
+			const load = () => new Promise( function ( resolve, reject ) {
 
 				let onLoad = resolve;
 
@@ -3309,6 +3336,15 @@ class GLTFParser {
 				loader.load( LoaderUtils.resolveURL( sourceURI, options.path ), onLoad, undefined, reject );
 
 			} );
+
+			if ( loader === parser.textureLoader && /\/shared-textures\/[a-f0-9]{64}\.(jpg|png|webp)$/.test( sourceURI ) ) {
+
+				const url = new URL( LoaderUtils.resolveURL( sourceURI, options.path ), self.location.href );
+				return villageImage( url.href, load );
+
+			}
+
+			return load();
 
 		} ).then( function ( texture ) {
 
